@@ -2,7 +2,7 @@
 
 **Sintetizador virtual (VST3) com interface física integrada**, desenvolvido em C++ com [JUCE](https://juce.com) como Trilha de Projeto do **PET EEL – UFSC**.
 
-![Interface do PETSynth](Interface/PETSynth.png)
+![PETSynth](Renders/PETSynth_3D_v3.jpg)
 
 O projeto tem duas partes:
 
@@ -35,6 +35,10 @@ O cronograma completo está em [`Pesquisa (PETSynth)/Trilha de Projeto (PETSynth
 - **Gain** em dB, de −60 dB (mudo) a 0 dB
 - **Estado salvo** na sessão da DAW e em presets
 
+### Interface do plugin
+
+![Interface do PETSynth](Interface/PETSynth.png)
+
 ### Detalhes da interface
 
 - Os knobs giram em torno do centro do corpo. A sombra e o brilho ficam fixos, e só o ponteiro gira.
@@ -53,6 +57,7 @@ O cronograma completo está em [`Pesquisa (PETSynth)/Trilha de Projeto (PETSynth
 │       ├── JuceLibraryCode/          # Gerado pelo Projucer (inclui BinaryData com as imagens)
 │       └── Builds/VisualStudio2026/  # Solução do Visual Studio
 ├── Interface/                        # Imagens da UI (fundo, knobs, botões) e mockups
+├── Renders/                          # Imagens de apresentação do produto
 ├── Hardware/                         # Especificação do controlador físico
 └── Pesquisa (PETSynth)/              # Material de estudo e trilha do projeto
 ```
