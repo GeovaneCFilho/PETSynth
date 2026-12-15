@@ -1,0 +1,42 @@
+# Saídas de compilação do Visual Studio
+**/Builds/VisualStudio*/x64/
+**/Builds/VisualStudio*/Win32/
+**/Builds/VisualStudio*/ARM64/
+**/Builds/VisualStudio*/.vs/
+.vs/
+*.vcxproj.user
+*.suo
+*.sdf
+*.opensdf
+*.VC.db
+*.VC.opendb
+*.ipch
+*.obj
+*.pdb
+*.ilk
+*.iobj
+*.ipdb
+*.exp
+*.tlog
+*.log
+*.recipe
+
+# Binários gerados
+*.dll
+*.vst3
+*.exe
+
+# Outros exportadores do Projucer
+**/Builds/MacOSX/build/
+**/Builds/LinuxMakefile/build/
+
+# Backups e arquivos temporários
+*.bak
+*.tmp
+~$*
+Thumbs.db
+desktop.ini
+.DS_Store
+
+# Exportações compactadas
+*.zip
