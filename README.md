@@ -1,6 +1,6 @@
 # PETSynth
 
-**Sintetizador virtual (VST3) com interface física integrada**, desenvolvido em C++ com [JUCE](https://juce.com) como Trilha de Projeto do **PET Engenharia Elétrica – UFSC**.
+**Sintetizador virtual (VST3) com interface física integrada**, desenvolvido em C++ com [JUCE](https://juce.com) como Trilha de Projeto do **PET EEL – UFSC**.
 
 ![Interface do PETSynth](Interface/PETSynth.png)
 
