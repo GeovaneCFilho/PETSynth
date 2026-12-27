@@ -1,89 +1,109 @@
 # PETSynth
 
-**Sintetizador virtual (VST3) com interface física integrada**, desenvolvido em C++ com [JUCE](https://juce.com) como Trilha de Projeto do **PET EEL – UFSC**.
+Polyphonic subtractive synthesizer for Windows, available as a VST3 plugin and a standalone app. Built with C++17 and JUCE 8.
 
-![PETSynth](Renders/PETSynth_3D_v3.jpg)
+[![Build](https://github.com/GeovaneCFilho/PETSynth/actions/workflows/build.yml/badge.svg)](https://github.com/GeovaneCFilho/PETSynth/actions/workflows/build.yml)
 
-O projeto tem duas partes:
+![PETSynth interface](docs/images/petsynth-ui.png)
 
-1. **Software:** um plugin sintetizador VST3 com oscilador, envelope ADSR, filtros e interface gráfica própria.
-2. **Hardware:** um controlador físico baseado em microcontrolador, que vai mudar os parâmetros do plugin em tempo real.
+## Features
 
----
+- Four waveforms: sine, sawtooth, square and white noise
+- Mono mode with portamento, or poly mode with up to 8 voices
+- ADSR amplitude envelope per voice
+- Low-pass and high-pass filters, 6 dB/octave each, from 20 Hz to 20 kHz
+- Parameters exposed to the host for automation and saved with the session
 
-## Status
+Tested in FL Studio on Windows.
 
-| Etapa | Situação |
+## Architecture
+
+```
+MIDI in ──> voices (oscillator × ADSR) ──> sum ──> gain ──> low-pass ──> high-pass ──> stereo out
+```
+
+| Component | File | Responsibility |
+|---|---|---|
+| `PETSynthAudioProcessor` | `src/PluginProcessor` | MIDI handling, voice allocation, synthesis, filters and saved state |
+| `PETSynthAudioProcessorEditor` | `src/PluginEditor` | Fixed 1200 × 600 interface and its links to the parameters |
+| `FigmaKnob`, `FigmaLever` | `src/PluginEditor` | Custom rotary controls drawn from the exported design assets |
+
+**Parameters.** All of them live in a JUCE `AudioProcessorValueTreeState`, which connects the interface, host automation and saved state. The audio thread reads each value once per block.
+
+**Envelope.** Each voice runs its own state machine (idle, attack, decay, sustain, release) with exponential segments.
+
+**Filters.** Both are one-pole filters in series. The high-pass is the input minus its own low-passed copy.
+
+**Cutoff scale.** The marks on the panel are not evenly spaced in frequency, so the parameter uses a piecewise logarithmic range with the same marks. The lever always points at the actual cutoff.
+
+**Controls.** Knob bodies and shadows stay still while only the pointer turns, so the light direction never changes. Levers rotate around their base and recompute their shadow at every angle.
+
+## Parameters
+
+| ID | Range | Default |
+|---|---|---|
+| `waveform` | Sine, Square, Sawtooth, White Noise | Sine |
+| `polyMode` | Monophonic, Polyphonic | Monophonic |
+| `attack`, `decay`, `release` | 0.001 to 5 s | 0.01, 0.1, 0.3 s |
+| `sustain` | 0 to 1 | 0.7 |
+| `lpfCutoff` | 20 Hz to 20 kHz | 20 kHz |
+| `hpfCutoff` | 20 Hz to 20 kHz | 20 Hz |
+| `portaOn` | Off, On | Off |
+| `portaTime` | 0 to 2 s | 0.1 s |
+| `gain` | −60 dB (silent) to 0 dB | −20 dB |
+
+## Build
+
+Requirements:
+
+- Windows with Visual Studio 2022 or later and the *Desktop development with C++* workload
+- CMake 3.22 or later (4.2 or later for Visual Studio 2026)
+- Git
+
+```powershell
+git clone https://github.com/GeovaneCFilho/PETSynth.git
+cd PETSynth
+cmake -S . -B build
+cmake --build build --config Release --parallel
+```
+
+The first configuration downloads JUCE 8.0.12, the only dependency.
+
+| Output | Path |
 |---|---|
-| Fundamentação (áudio digital, síntese, C++) | ✅ Concluída |
-| Plugin VST3: motor de áudio | ✅ Funcional |
-| Plugin VST3: interface gráfica | ✅ Fiel ao layout do Figma |
-| Hardware controlador | 🔜 Próxima etapa |
-| Integração hardware ↔ software | ⏳ Planejada |
-| Validação, testes e documentação | ⏳ Planejada |
+| VST3 | `build/PETSynth_artefacts/Release/VST3/PETSynth.vst3` |
+| Standalone | `build/PETSynth_artefacts/Release/Standalone/PETSynth.exe` |
 
-O cronograma completo está em [`Pesquisa (PETSynth)/Trilha de Projeto (PETSynth).md`](<Pesquisa (PETSynth)/Trilha de Projeto (PETSynth).md>).
+To use the plugin in a DAW, copy `PETSynth.vst3` to `C:\Program Files\Common Files\VST3` and rescan plugins.
 
----
-
-## Funcionalidades do plugin
-
-- **Oscilador** com 4 formas de onda: senoidal, dente de serra, quadrada e ruído branco
-- **Envelope ADSR** aplicado à amplitude
-- **Filtros** passa-baixa e passa-alta (1 polo), com corte de 20 Hz a 20 kHz e alavanca que segue a régua do painel
-- **Modo mono ou poli** (até 8 vozes) e **portamento**
-- **Gain** em dB, de −60 dB (mudo) a 0 dB
-- **Estado salvo** na sessão da DAW e em presets
-
-### Interface do plugin
-
-![Interface do PETSynth](Interface/PETSynth.png)
-
-### Detalhes da interface
-
-- Os knobs giram em torno do centro do corpo. A sombra e o brilho ficam fixos, e só o ponteiro gira.
-- As alavancas de filtro giram pela base, e a ponta aponta para a frequência real da régua (escala logarítmica entre as marcas).
-- Todas as posições foram medidas no fundo de 1200×600 px exportado do Figma.
-
----
-
-## Estrutura do repositório
+## Project structure
 
 ```
-├── PETSynth/
-│   └── plugin/PETSynth/
-│       ├── PETSynth.jucer            # Projeto do Projucer
-│       ├── Source/                   # Código-fonte (processor + editor)
-│       ├── JuceLibraryCode/          # Gerado pelo Projucer (inclui BinaryData com as imagens)
-│       └── Builds/VisualStudio2026/  # Solução do Visual Studio
-├── Interface/                        # Imagens da UI (fundo, knobs, botões) e mockups
-├── Renders/                          # Imagens de apresentação do produto
-├── Hardware/                         # Especificação do controlador físico
-└── Pesquisa (PETSynth)/              # Material de estudo e trilha do projeto
+PETSynth/
+├── .github/workflows/build.yml   Windows build on every push
+├── assets/ui/                    Interface images compiled into the plugin
+├── docs/images/                  Images used in this README
+├── src/
+│   ├── PluginProcessor.h/.cpp    Audio engine and parameters
+│   └── PluginEditor.h/.cpp       Interface and custom controls
+├── CMakeLists.txt
+└── LICENSE
 ```
 
----
+## Known limitations
 
-## Como compilar (Windows)
+- Sawtooth and square are not band-limited, so high notes produce audible aliasing.
+- Velocity is ignored: every note plays at the same level.
+- A ninth simultaneous note is dropped, since there is no voice stealing.
+- MIDI events are applied at the start of each audio block, not at their exact sample.
+- Switching from poly to mono while holding notes can leave a note hanging.
+- Eight voices at 0 dB gain exceed full scale.
+- The host also lists a `freq` parameter that has no effect on the sound.
 
-**Pré-requisitos:** Visual Studio 2026 com o workload *Desktop development with C++* e JUCE 8.0.12.
+## Credits
 
-1. Abra `PETSynth/plugin/PETSynth/PETSynth.jucer` no **Projucer**.
-2. Em *Global Paths*, aponte o caminho dos módulos do JUCE para a sua instalação e salve o projeto (Ctrl+S).
-3. Abra `Builds/VisualStudio2026/PETSynth.sln`.
-4. Selecione **Release | x64** e clique em **Build → Build Solution**.
-5. O plugin é gerado em `Builds/VisualStudio2026/x64/Release/VST3/PETSynth.vst3`. Copie para `C:\Program Files\Common Files\VST3\` ou adicione essa pasta às pastas de plugins da sua DAW.
+Concept, interface design and technical direction by [Geovane Caetano Filho](https://github.com/GeovaneCFilho), at PET EEL, Federal University of Santa Catarina (UFSC). The C++ code was generated with AI tools under his direction.
 
-> Sempre que trocar uma imagem em `Interface/`, salve de novo o `.jucer` no Projucer para que o `BinaryData` seja gerado outra vez.
+## License
 
----
-
-## Hardware (próxima etapa)
-
-A especificação atual está em [`Hardware/PETSynth_Hardware_v2.pdf`](Hardware/PETSynth_Hardware_v2.pdf): um microcontrolador, 4 potenciômetros (Gain, Attack, Release, LPF), 4 botões de forma de onda e uma chave mono/poli, numa carcaça de acrílico cortado a laser.
-
----
-
-## Autor
-
-**Geovane Caetano Filho**, graduando em Engenharia Elétrica na UFSC e membro do PET EEL.
+[AGPL-3.0](LICENSE). JUCE is used under the same license.
